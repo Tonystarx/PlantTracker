@@ -331,6 +331,7 @@ input[type="date"].text-input{-webkit-appearance:none;appearance:none;text-align
 .ms b{display:block;font-family:var(--display);font-size:26px;line-height:1.05;white-space:nowrap}
 .ms b.over{color:var(--burgundy-ink)}
 .ms b.today{color:var(--amber)}
+.ms b.good{color:var(--accent)}
 .ms span{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:var(--display);font-weight:600}
 .hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
 .notes{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin-bottom:14px}
@@ -909,6 +910,38 @@ function formSheet(s){
     </form>`;
 }
 
+/* Gaps between waterings ("Checked, Not Needed" days are not waterings).
+   last: days between the two most recent waterings (needs 2+ waterings).
+   avg:  average of the most recent gaps, up to 5 (needs 3+ waterings). */
+const GAP_WINDOW = 5;
+function gapStats(p){
+  const ws = datesOf(p, WATER), g = [];
+  for (let i = 1; i < ws.length; i++) g.push(diffDays(ws[i - 1], ws[i]));
+  const recent = g.slice(-GAP_WINDOW);
+  return {
+    last: g.length ? g[g.length - 1] : null,
+    avg: recent.length >= 2 ? recent.reduce((a, b) => a + b, 0) / recent.length : null,
+    n: recent.length
+  };
+}
+const fmt1 = n => (Math.round(n * 10) / 10).toString();
+function gapsHTML(p, g){
+  if (g.last === null) return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering gaps</h2></div>
+    <p class="hint" style="margin:0 0 4px">Gaps appear after two waterings are logged.</p>`;
+  let cmpVal = "–", cmpCls = "", cmpLbl = "Vs check";
+  const basis = g.avg !== null ? g.avg : g.last;
+  if (p.every) {
+    const d = basis - p.every, ad = Math.abs(d);
+    cmpVal = ad < 0.05 ? "On" : `${d > 0 ? "+" : "−"}${fmt1(ad)}d`;
+    cmpCls = ad <= 1 ? "good" : "today";
+    cmpLbl = ad < 0.05 ? "On schedule" : d > 0 ? "Later" : "Earlier";
+  }
+  const note = !p.every ? "Set a check interval to compare." :
+    `Compared with checking every ${plural(p.every, "day")}, using the ${g.avg !== null ? `average of the last ${plural(g.n, "gap")}` : "last gap"}.`;
+  return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering gaps</h2></div>
+    <div class="mini-stats" style="margin-bottom:6px">${miniTile("Last gap", `${g.last}d`)}${miniTile("Recent avg", g.avg !== null ? `${fmt1(g.avg)}d` : "–")}${miniTile(cmpLbl, cmpVal, cmpCls)}</div>
+    <p class="hint" style="margin:0 0 4px">${note} Checked, Not Needed days don't count as waterings.</p>`;
+}
 function plantSheet(s){
   const p = byId(s.id); if (!p) return "";
   const w = water(p), fz = fert(p);
@@ -925,7 +958,7 @@ function plantSheet(s){
       ${b & FERT ? `<i class="fd"></i>` : ""}<span class="d">${d}</span></button>`;
   }
   const ws = datesOf(p, WATER);
-  const avg = ws.length > 1 ? (diffDays(ws[0], ws[ws.length - 1]) / (ws.length - 1)) : null;
+  const gaps = gapStats(p);
   const nextCls = w.state === "over" ? "over" : w.state === "today" ? "today" : "";
   return `
     <div class="sheet-head"><h3>${esc(p.name)}</h3><button class="icon-btn" data-a="close" aria-label="Close">${I.close}</button></div>
@@ -935,6 +968,7 @@ function plantSheet(s){
       <button class="switch" role="switch" aria-checked="${w.doneToday}" data-a="today-bit" data-id="${p.id}" data-b="1" aria-label="Watered today"></button></div>
     ${fz ? `<div class="toggle-row"><div>Fertilized today<small>${fz.doneToday ? "Logged" : fz.state === "never" ? `Every ${fz.every} days · not logged yet` : `Every ${fz.every} days · ${dueText(fz.dueIn).toLowerCase()}`}</small></div>
       <button class="switch teal" role="switch" aria-checked="${fz.doneToday}" data-a="today-bit" data-id="${p.id}" data-b="2" aria-label="Fertilized today"></button></div>` : ""}
+    ${gapsHTML(p, gaps)}
     <div class="section-head" style="margin:14px 0 10px"><h2>History</h2></div>
     ${p.fert || datesOf(p, FERT).length ? `<div class="seg" role="group" aria-label="Calendar edits">
       <button data-a="pmode" data-v="w" aria-pressed="${mode === "w"}">${I.drop}Water</button>
@@ -946,7 +980,7 @@ function plantSheet(s){
     </div>
     <div class="cal small ${mode === "f" ? "mode-f" : ""}">${cells}</div>
     <p class="hint">Tap a past day to add or remove ${mode === "f" ? "a fertilizer feeding" : "a watering"}. Outlined days are when it's next due.</p>
-    <p class="hint">${ws.length ? `${plural(ws.length, "watering")} logged${avg !== null ? ` · on average every ${Math.round(avg * 10) / 10} days` : ""}${p.fert ? ` · ${plural(datesOf(p, FERT).length, "feeding")}` : ""}` : "No waterings logged yet."}</p>
+    <p class="hint">${ws.length ? `${plural(ws.length, "watering")} logged${p.fert ? ` · ${plural(datesOf(p, FERT).length, "feeding")}` : ""}` : "No waterings logged yet."}</p>
     ${p.notes ? `<div class="section-head" style="margin:14px 0 10px"><h2>Notes</h2></div><div class="notes">${esc(p.notes)}</div>` : ""}
     <div class="actions">
       <button class="btn secondary" data-a="edit-plant" data-id="${p.id}">Edit</button>
