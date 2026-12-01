@@ -13,7 +13,8 @@ A plant watering tracker built for iPhone, styled with Art Deco touches and an a
 - Tap a plant for its own calendar. Tap any past day to add or remove a watering or feeding. Upcoming due dates are outlined.
 - All tab: a sortable list of every plant with its adoption date. Tap a name or date to edit it in place, tap the arrow to open the plant, or use Add plant at the bottom of the list.
 - Optional adoption date for each plant, set when adding or editing it.
-- Calendar tab with a combined month view (plants watered each day, feedings, and projected due dates) and a week grid.
+- Swipe left or right anywhere on a screen to move between tabs.
+- Calendar tab with a combined month view (plants watered each day, feedings, and each plant's next check date) and a week grid.
 - Days end at midnight Eastern.
 - Works offline after the first visit, and installs to the Home Screen with its own icon.
 - Data is saved on the device. Export/Import in Settings handles backups.

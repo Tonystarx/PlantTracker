@@ -378,6 +378,10 @@ input[type="date"].text-input{-webkit-appearance:none;appearance:none;text-align
 @keyframes drop{0%{opacity:0;transform:translate(-50%,-30px) scale(.9)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes lift{to{opacity:0;transform:translate(-50%,-20px)}}
 @keyframes fade{from{opacity:0}}
+.app.slide-l{animation:slideL .22s ease-out}
+.app.slide-r{animation:slideR .22s ease-out}
+@keyframes slideL{from{opacity:.4;transform:translateX(28px)}}
+@keyframes slideR{from{opacity:.4;transform:translateX(-28px)}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .snack{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);z-index:55;background:var(--raised);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:fade .2s;white-space:nowrap}
 .haptic-src{position:fixed;left:-100px;top:-100px;opacity:0;pointer-events:none}
@@ -481,14 +485,14 @@ function sortedPlants(){
 }
 
 // Projected due dates from today forward, assuming each watering happens on its due date.
+// Only the next due date (after today) is shown, not the repeating schedule beyond it.
 function projected(p, b, from, to){
-  const s = sched(p, b), every = s.every, out = [];
-  if (!every || !s.last) return out;
-  let d = s.due < T ? T : s.due;
-  if (s.doneToday) d = s.due;
-  for (let guard = 0; d <= to && guard < 400; guard++, d = addDays(d, every)) if (d >= from && d > T) out.push(d);
-  return out;
+  const s = sched(p, b);
+  if (!s.every || !s.last || !s.due) return [];
+  return s.due > T && s.due >= from && s.due <= to ? [s.due] : [];
 }
+// Plants whose check is due today or overdue and not yet watered or checked off today.
+function dueTodayCount(){ return S.plants.filter(p => { const w = water(p); return (w.state === "over" || w.state === "today"); }).length; }
 
 // Today's progress: plants that were due by today (based on waterings before today) plus any watered today.
 function progress(){
@@ -805,8 +809,9 @@ function monthView(){
     const c = dayCounts(k);
     wTot += c.w; fTot += c.fz;
     for (const p of S.plants) if (bits(p, k)) cared.add(p.id);
-    cells += `<button class="day l${level(c.w)} ${k === T ? "today" : ""}" data-a="open-day" data-k="${k}" aria-label="${lbl}: ${plural(c.w, "plant")} watered${c.fz ? `, ${c.fz} fertilized` : ""}">
-      ${c.fz ? `<i class="fd"></i>` : ""}<span class="d">${d}</span><span class="f num">${c.w ? `${I.drop}${c.w}` : ""}</span></button>`;
+    const dueNow = k === T ? dueTodayCount() : 0;
+    cells += `<button class="day l${level(c.w)} ${k === T ? "today" : ""} ${dueNow ? "proj" : ""}" data-a="open-day" data-k="${k}" aria-label="${lbl}: ${plural(c.w, "plant")} watered${c.fz ? `, ${c.fz} fertilized` : ""}${dueNow ? `, ${dueNow} due` : ""}">
+      ${c.fz ? `<i class="fd"></i>` : ""}<span class="d">${d}</span><span class="f num">${c.w ? `${I.drop}${c.w}` : dueNow ? `${dueNow} due` : ""}</span></button>`;
   }
   return `
     <div class="nav">
@@ -820,7 +825,7 @@ function monthView(){
       ${atNow ? "" : `<button class="today-link" data-a="month-now">This month</button>`}
     </div>
     <div class="summary-row">${miniTile("Waterings", wTot)}${miniTile("Feedings", fTot)}${miniTile("Plants", cared.size)}</div>
-    <p class="footnote">Numbers show plants watered each day. Future days show plants due, based on each schedule. Tap a day to edit it.</p>`;
+    <p class="footnote">Numbers show plants watered each day. Outlined days show each plant's next check. Tap a day to edit it.</p>`;
 }
 function miniTile(k, v, cls = ""){ return `<div class="ms"><b class="num ${cls}">${v}</b><span>${k}</span></div>`; }
 function weekView(){
@@ -954,7 +959,7 @@ function daySheet(s){
   if (k > T) {
     const list = dueOn(k, k)[k] || [];
     return `${head}<div>${list.map(p => `<div class="row-item"><div class="nm">${esc(p.name)}<small>Every ${plural(p.every, "day")}</small></div></div>`).join("") || `<p class="hint">Nothing due this day.</p>`}</div>
-      <p class="hint">Projected from each plant's last watering and schedule.</p>`;
+      <p class="hint">Each plant's next check, based on its last watering and check interval.</p>`;
   }
   const c = dayCounts(k);
   const rows = sortedPlants().map(p => {
@@ -1146,6 +1151,30 @@ document.getElementById("importFile").addEventListener("change", async e => {
     S = data; save(); closeSheet(); snack("Backup imported");
   } catch(err){ snack("That file isn't a plant backup"); }
 });
+
+/* ===================== Swipe left/right to change tabs ===================== */
+const TAB_ORDER = ["plants", "calendar", "list"];
+let swipe = null;
+document.addEventListener("touchstart", e => {
+  if (UI.sheet || UI.cellEdit || e.touches.length !== 1) { swipe = null; return; }
+  const t = e.touches[0];
+  if (t.clientX < 24 || t.clientX > window.innerWidth - 24) { swipe = null; return; }   // leave screen edges to the system
+  if (e.target.closest && e.target.closest("input, textarea, .tabbar")) { swipe = null; return; }
+  swipe = { x: t.clientX, y: t.clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  if (!swipe || UI.sheet || UI.cellEdit) { swipe = null; return; }
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, dt = Date.now() - swipe.t;
+  swipe = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || dt > 700) return;
+  const i = TAB_ORDER.indexOf(UI.tab), j = i + (dx < 0 ? 1 : -1);
+  if (j < 0 || j >= TAB_ORDER.length) return;
+  UI.tab = TAB_ORDER[j];
+  render(); window.scrollTo(0, 0);
+  app.classList.remove("slide-l", "slide-r"); void app.offsetWidth;
+  app.classList.add(dx < 0 ? "slide-l" : "slide-r");
+}, { passive: true });
+document.addEventListener("touchcancel", () => { swipe = null; }, { passive: true });
 
 /* ===================== Day rollover & boot ===================== */
 function checkDay(){ const k = todayKey(); if (k !== T) { T = k; UI.week = weekStartOf(T); UI.month = T.slice(0,7); render(); if (UI.sheet && UI.sheet.type !== "form") renderSheet(); } }
