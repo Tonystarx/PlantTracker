@@ -926,7 +926,7 @@ function gapStats(p){
 }
 const fmt1 = n => (Math.round(n * 10) / 10).toString();
 function gapsHTML(p, g){
-  if (g.last === null) return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering gaps</h2></div>
+  if (g.last === null) return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering intervals</h2></div>
     <p class="hint" style="margin:0 0 4px">Gaps appear after two waterings are logged.</p>`;
   let cmpVal = "–", cmpCls = "", cmpLbl = "Vs check";
   const basis = g.avg !== null ? g.avg : g.last;
@@ -938,7 +938,7 @@ function gapsHTML(p, g){
   }
   const note = !p.every ? "Set a check interval to compare." :
     `Compared with checking every ${plural(p.every, "day")}, using the ${g.avg !== null ? `average of the last ${plural(g.n, "gap")}` : "last gap"}.`;
-  return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering gaps</h2></div>
+  return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering intervals</h2></div>
     <div class="mini-stats" style="margin-bottom:6px">${miniTile("Last gap", `${g.last}d`)}${miniTile("Recent avg", g.avg !== null ? `${fmt1(g.avg)}d` : "–")}${miniTile(cmpLbl, cmpVal, cmpCls)}</div>
     <p class="hint" style="margin:0 0 4px">${note} Checked, Not Needed days don't count as waterings.</p>`;
 }
