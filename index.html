@@ -326,13 +326,13 @@ input[type="date"].text-input{-webkit-appearance:none;appearance:none;text-align
 .choice{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .choice button{min-height:40px;padding:0 4px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600;font-size:14.5px;color:var(--muted)}
 .choice button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.mini-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .ms{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
 .ms b{display:block;font-family:var(--display);font-size:26px;line-height:1.05;white-space:nowrap}
 .ms b.over{color:var(--burgundy-ink)}
 .ms b.today{color:var(--amber)}
 .ms b.good{color:var(--accent)}
-.ms span{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:var(--display);font-weight:600}
+.ms span{font-size:11.5px;letter-spacing:.08em;white-space:nowrap;text-transform:uppercase;color:var(--muted);font-family:var(--display);font-weight:600}
 .hint{color:var(--muted);font-size:13.5px;margin:8px 0 0}
 .notes{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;margin-bottom:14px}
 .cal.small .day{aspect-ratio:1}
@@ -910,9 +910,9 @@ function formSheet(s){
     </form>`;
 }
 
-/* Gaps between waterings ("Checked, Not Needed" days are not waterings).
+/* Intervals between waterings ("Checked, Not Needed" days are not waterings).
    last: days between the two most recent waterings (needs 2+ waterings).
-   avg:  average of the most recent gaps, up to 5 (needs 3+ waterings). */
+   avg:  average of the most recent intervals, up to 5 (needs 3+ waterings). */
 const GAP_WINDOW = 5;
 function gapStats(p){
   const ws = datesOf(p, WATER), g = [];
@@ -927,7 +927,7 @@ function gapStats(p){
 const fmt1 = n => (Math.round(n * 10) / 10).toString();
 function gapsHTML(p, g){
   if (g.last === null) return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering intervals</h2></div>
-    <p class="hint" style="margin:0 0 4px">Gaps appear after two waterings are logged.</p>`;
+    <p class="hint" style="margin:0 0 4px">Intervals appear after two waterings are logged.</p>`;
   let cmpVal = "–", cmpCls = "", cmpLbl = "Vs check";
   const basis = g.avg !== null ? g.avg : g.last;
   if (p.every) {
@@ -937,9 +937,9 @@ function gapsHTML(p, g){
     cmpLbl = ad < 0.05 ? "On schedule" : d > 0 ? "Later" : "Earlier";
   }
   const note = !p.every ? "Set a check interval to compare." :
-    `Compared with checking every ${plural(p.every, "day")}, using the ${g.avg !== null ? `average of the last ${plural(g.n, "gap")}` : "last gap"}.`;
+    `Compared with checking every ${plural(p.every, "day")}, using the ${g.avg !== null ? `average of the last ${plural(g.n, "interval")}` : "last interval"}.`;
   return `<div class="section-head" style="margin:14px 0 10px"><h2>Watering intervals</h2></div>
-    <div class="mini-stats" style="margin-bottom:6px">${miniTile("Last gap", `${g.last}d`)}${miniTile("Recent avg", g.avg !== null ? `${fmt1(g.avg)}d` : "–")}${miniTile(cmpLbl, cmpVal, cmpCls)}</div>
+    <div class="mini-stats" style="margin-bottom:6px">${miniTile("Last interval", `${g.last}d`)}${miniTile("Recent avg", g.avg !== null ? `${fmt1(g.avg)}d` : "–")}${miniTile(cmpLbl, cmpVal, cmpCls)}</div>
     <p class="hint" style="margin:0 0 4px">${note} Checked, Not Needed days don't count as waterings.</p>`;
 }
 function plantSheet(s){

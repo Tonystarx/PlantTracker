@@ -10,7 +10,7 @@ A plant watering tracker built for iPhone, styled with Art Deco touches and an a
 - When a check is due or overdue, a Checked, Not Needed button appears on the card. Tap it if the plant doesn't need water yet: the next check moves to tomorrow and days since last watered keeps counting. Tap it again to undo.
 - Overdue cards turn burgundy, plants due today turn amber, and plants watered today get the gradient frame.
 - Optional fertilizing schedule per plant, shown as a line on the card and logged from the plant's page or the calendar.
-- The plant page shows watering intervals: the last gap between waterings, the average of the last 5 gaps, and how that compares with the check interval.
+- The plant page shows watering intervals: the last interval between waterings, the average of the last 5 intervals, and how that compares with the check interval.
 - Tap a plant for its own calendar. Tap any past day to add or remove a watering or feeding. Upcoming due dates are outlined.
 - All tab: a sortable list of every plant with its adoption date. Tap a name or date to edit it in place, tap the arrow to open the plant, or use Add plant at the bottom of the list.
 - Optional adoption date for each plant, set when adding or editing it.
