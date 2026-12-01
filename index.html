@@ -840,7 +840,8 @@ function weekView(){
     for (const d of days) {
       if (d > T) { g += (due[d] || []).includes(p) ? `<div class="cell pj" aria-label="${esc(p.name)} due ${f(d,{weekday:"long"})}"></div>` : `<div class="cell na"></div>`; continue; }
       const b = bits(p, d);
-      g += `<button class="cell ${b & WATER ? "s1" : ""}" data-a="wcell" data-id="${p.id}" data-k="${d}" aria-label="${esc(p.name)}, ${f(d,{weekday:"long"})}: ${b & WATER ? "watered" : "not watered"}">${I.check}${b & FERT ? `<i class="fd"></i>` : ""}</button>`;
+      const dueNow = d === T && !(b & WATER) && (() => { const w = water(p); return w.state === "over" || w.state === "today"; })();   // due or overdue today
+      g += `<button class="cell ${b & WATER ? "s1" : dueNow ? "pj" : ""}" data-a="wcell" data-id="${p.id}" data-k="${d}" aria-label="${esc(p.name)}, ${f(d,{weekday:"long"})}: ${b & WATER ? "watered" : dueNow ? "due, not watered" : "not watered"}">${I.check}${b & FERT ? `<i class="fd"></i>` : ""}</button>`;
     }
   }
   g += `<div class="sep"></div><div class="totl">Total</div>`;
