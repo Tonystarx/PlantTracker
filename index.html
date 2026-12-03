@@ -239,6 +239,9 @@ svg{display:block}
 .week .wh{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.1em;color:var(--muted);text-align:center;line-height:1.15}
 .week .wh b{display:block;font-size:17px;color:var(--ink);letter-spacing:0}
 .week .wh.today b{color:var(--teal)}
+.week-wrap{position:relative}
+.week-wrap .week{position:relative;z-index:1}
+.today-band{position:absolute;z-index:0;pointer-events:none;border-radius:10px;background:color-mix(in srgb,var(--teal) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--teal) 35%,transparent)}
 .week .wn{font-family:var(--display);font-weight:600;font-size:16px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .cell{width:100%;max-width:40px;aspect-ratio:1;margin:0 auto;clip-path:var(--oct);background:var(--raised);position:relative;display:grid;place-items:center;color:transparent}
 .cell::before{content:"";position:absolute;inset:1.5px;clip-path:var(--oct);background:var(--bg)}
@@ -407,7 +410,8 @@ function k2d(k){ const [y,m,d] = k.split("-").map(Number); return new Date(Date.
 function d2k(dt){ return dt.toISOString().slice(0,10); }
 function addDays(k, n){ const dt = k2d(k); dt.setUTCDate(dt.getUTCDate() + n); return d2k(dt); }
 function dow(k){ return k2d(k).getUTCDay(); }
-function weekStartOf(k){ return addDays(k, -dow(k)); }
+// Weeks run Monday to Sunday. Pure calendar-date math (UTC midnight of the key), so DST and late-night use can't shift it.
+function weekStartOf(k){ return addDays(k, -((dow(k) + 6) % 7)); }
 function daysInMonth(ym){ const [y,m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function addMonths(ym, n){ const [y,m] = ym.split("-").map(Number); const dt = new Date(Date.UTC(y, m-1+n, 1)); return dt.toISOString().slice(0,7); }
 const f = (k, o) => new Intl.DateTimeFormat("en-US", Object.assign({ timeZone: "UTC" }, o)).format(k2d(k));
@@ -612,6 +616,7 @@ function render(){
     </header>
     ${UI.tab === "plants" ? viewPlants() : UI.tab === "list" ? viewList() : viewCalendar()}`;
   renderTabs();
+  placeTodayBand();
   if (UI.pop) {
     const w = app.querySelector(`.pcard[data-id="${UI.pop}"]`);
     if (w) { w.querySelector(".check").classList.add("pop"); w.querySelector(".burst").classList.add("go"); }
@@ -852,7 +857,7 @@ function weekView(){
       <h3>${f(ws, { month: "short", day: "numeric" })} – ${f(we, { month: ws.slice(5,7) === we.slice(5,7) ? undefined : "short", day: "numeric" })}</h3>
       <button class="icon-btn" data-a="week" data-v="7" aria-label="Next week">${I.right}</button>
     </div>
-    <div class="week">${g}</div>
+    <div class="week-wrap">${atNow ? `<div class="today-band" aria-hidden="true"></div>` : ""}<div class="week">${g}</div></div>
     <div class="legend">
       <span class="key"><span><i class="sw w"></i>Watered</span><span><i class="sw fz"></i>Fertilized</span><span><i class="sw p"></i>Due</span></span>
       ${atNow ? "" : `<button class="today-link" data-a="week-now">This week</button>`}
@@ -1186,6 +1191,24 @@ document.getElementById("importFile").addEventListener("change", async e => {
     S = data; save(); closeSheet(); snack("Backup imported");
   } catch(err){ snack("That file isn't a plant backup"); }
 });
+
+/* ===================== Today's column band (week view) ===================== */
+// Sized from today's header cell down to the bottom of the grid (the totals row). Drawn behind the grid.
+function placeTodayBand(){
+  const band = app.querySelector(".today-band"); if (!band) return;
+  const wrap = band.parentElement, head = wrap.querySelector(".wh.today"), grid = wrap.querySelector(".week");
+  if (!head || !grid) { band.style.display = "none"; return; }
+  const w = wrap.getBoundingClientRect(), h = head.getBoundingClientRect(), g = grid.getBoundingClientRect();
+  const padX = 2, padY = 6;
+  band.style.display = "";
+  band.style.left = (h.left - w.left - padX) + "px";
+  band.style.width = (h.width + padX * 2) + "px";
+  band.style.top = (h.top - w.top - padY) + "px";
+  band.style.height = (g.bottom - h.top + padY * 2) + "px";
+}
+let bandRaf = 0;
+window.addEventListener("resize", () => { if (!bandRaf) bandRaf = requestAnimationFrame(() => { bandRaf = 0; placeTodayBand(); }); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeTodayBand);
 
 /* ===================== Swipe left/right to change tabs ===================== */
 const TAB_ORDER = ["plants", "calendar", "list"];
