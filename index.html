@@ -428,7 +428,7 @@ for (const p of S.plants) delete p.room;
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
 
 let T = todayKey();
-const UI = { cellEdit: null, listSort: { key: "name", dir: 1 }, tab: "plants", calMode: "month", month: T.slice(0,7), week: weekStartOf(T), sheet: null, pop: null };
+const UI = { cellEdit: null, listSort: { key: "name", dir: 1 }, tab: "plants", calMode: "week", month: T.slice(0,7), week: weekStartOf(T), sheet: null, pop: null };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -770,8 +770,8 @@ document.addEventListener("pointerdown", e => { if (e.target.closest && e.target
 function viewCalendar(){
   if (!S.plants.length) return `<div class="empty">${potArt()}<h3>Nothing to show</h3><p>Add a plant to start filling the calendar.</p><button class="btn" data-a="add">Add a plant</button></div>`;
   const seg = `<div class="seg" role="group" aria-label="Calendar view">
-      <button data-a="calmode" data-v="month" aria-pressed="${UI.calMode === "month"}">Month</button>
-      <button data-a="calmode" data-v="week" aria-pressed="${UI.calMode === "week"}">Week</button></div>`;
+      <button data-a="calmode" data-v="week" aria-pressed="${UI.calMode === "week"}">Week</button>
+      <button data-a="calmode" data-v="month" aria-pressed="${UI.calMode === "month"}">Month</button></div>`;
   return seg + (UI.calMode === "month" ? monthView() : weekView());
 }
 function dayCounts(k){
